@@ -44,9 +44,9 @@ MediMart is a server-rendered Django application with progressive AJAX interacti
 - Public media: `media/`.
 - Sensitive media: `private_media/`, served through permission-checked views rather than public URLs.
 - Payments: Razorpay Standard Checkout and server-side signature/webhook handling.
-- WhatsApp: queued provider delivery is configured through `.env`; in-app notifications remain the source of truth.
-- External location service: reverse geocoding configured by `GEOCODING_REVERSE_URL`.
-- AI: custom OpenAI-compatible or Gemini-compatible endpoint configured by `CHATBOT_API_URL`, with model rotation through `CHATBOT_MODELS`.
+- WhatsApp: queued OpenWA delivery (`WHATSAPP_PROVIDER`, `WHATSAPP_API_URL`, `WHATSAPP_API_KEY`, `WHATSAPP_SESSION_ID`) is configured through `.env`; in-app notifications remain the source of truth.
+- External location service: Google Maps Platform (`GOOGLE_MAPS_API_KEY` and optional `GOOGLE_MAPS_BROWSER_API_KEY`) for Geocoding, Places API (New), and optional Maps JS.
+- AI: custom OpenAI-compatible (Groq) or Gemini-compatible endpoint configured by `CHATBOT_API_URL`, with model rotation through `CHATBOT_MODELS`.
 
 ## 3. Account Types
 
@@ -77,7 +77,7 @@ Role is not the same as a Django superuser. A superuser bypasses the custom capa
 
 1. A visitor opens `/register/`.
 2. The customer registration form creates a normal customer account.
-3. The user is signed in and redirected to the customer dashboard.
+3. The user verifies WhatsApp OTP and is signed in and redirected to the home page (`/`).
 4. The user can add a phone number, profile information, addresses, location, and security settings.
 
 ### Professional registration
@@ -119,14 +119,18 @@ The custom authorization layer is in `accounts/permissions.py`. Views use `role_
 
 | Capability | Roles |
 | --- | --- |
-| `dashboard.operations` | Admin, operations manager, compliance officer, catalog manager, warehouse manager, support staff |
-| `dashboard.delivery` | Admin, delivery staff |
+| `dashboard.operations` | Admin, operations manager, compliance officer, catalog manager, warehouse manager, support staff, pharmacist, phlebotomist |
+| `dashboard.delivery` | Admin, operations manager, warehouse manager, delivery staff |
 | `users.manage` | Admin, operations manager |
 | `catalog.manage` | Admin, operations manager, catalog manager |
 | `seller.manage` | Admin, operations manager, compliance officer |
 | `compliance.review` | Admin, operations manager, compliance officer |
 | `fulfillment.manage` | Admin, operations manager, warehouse manager |
-| `clinical.manage` | Admin, operations manager |
+| `clinical.manage` | Admin, operations manager, pharmacist, phlebotomist |
+| `clinical.prescription_review` | Admin, operations manager, pharmacist |
+| `clinical.lab_operations` | Admin, operations manager, phlebotomist |
+| `clinical.doctor_operations` | Admin, operations manager |
+| `bulk.review` | Admin, operations manager, compliance officer, pharmacist, pharmacy |
 | `support.manage` | Admin, operations manager, support staff |
 | `finance.manage` | Admin, operations manager |
 | `audit.view` | Admin, operations manager |
@@ -644,6 +648,7 @@ The role is stored in `accounts.UserProfile.role`. The capability mapping in `ac
 | `clinical.prescription_review` | Admin, Operations Manager, Pharmacist; pharmacist accounts must be verified |
 | `clinical.lab_operations` | Admin, Operations Manager, Phlebotomist |
 | `clinical.doctor_operations` | Admin, Operations Manager |
+| `bulk.review` | Admin, Operations Manager, Compliance Officer, Pharmacist, Pharmacy |
 | `support.manage` | Admin, Operations Manager, Support Staff |
 | `finance.manage` | Admin, Operations Manager |
 | `audit.view` | Admin, Operations Manager |
@@ -1026,6 +1031,7 @@ The capability layer in `accounts/permissions.py` currently maps as follows:
 | `clinical.prescription_review` | Admin, Operations Manager, Pharmacist |
 | `clinical.lab_operations` | Admin, Operations Manager, Phlebotomist |
 | `clinical.doctor_operations` | Admin, Operations Manager |
+| `bulk.review` | Admin, Operations Manager, Compliance Officer, Pharmacist, Pharmacy |
 | `support.manage` | Admin, Operations Manager, Support Staff |
 | `finance.manage` | Admin, Operations Manager |
 | `audit.view` | Admin, Operations Manager |

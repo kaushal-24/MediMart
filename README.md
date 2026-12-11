@@ -72,30 +72,32 @@ Core settings are read from `.env`:
 
 - `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, and `CSRF_TRUSTED_ORIGINS`
 - `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT`
-- SMTP settings for transactional email
-- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_CURRENCY`
-- `CHATBOT_PROVIDER`, `CHATBOT_API_URL`, `CHATBOT_API_KEY`, and `CHATBOT_MODEL`
-- SMTP provider settings for outbound email notifications
-- `GEOCODING_REVERSE_URL`, `GEOCODING_USER_AGENT`, and timeout settings
-- Media-storage and HTTPS security settings
+- `FIELD_ENCRYPTION_KEY` for encrypted seller bank details and TOTP secrets
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, and `RAZORPAY_CURRENCY`
+- `CHATBOT_PROVIDER`, `CHATBOT_API_URL`, `CHATBOT_API_KEY`, `CHATBOT_MODEL`, and `CHATBOT_MODELS`
+- `WHATSAPP_PROVIDER`, `WHATSAPP_API_URL`, `WHATSAPP_API_KEY`, `WHATSAPP_SESSION_ID`, and `NOTIFICATION_WORKER_AUTOSTART` (OpenWA on port `2785` for OTP and WhatsApp-first notifications)
+- `GOOGLE_MAPS_API_KEY` and `GOOGLE_MAPS_BROWSER_API_KEY` for Google Maps Platform Geocoding, Places API (New), and optional Maps JS
+- `STAFF_MFA_REQUIRED`, `MAKER_CHECKER_REQUIRED`, `BULK_ORDER_QUANTITY_THRESHOLD`, and HTTPS security settings
 
-The public OpenStreetMap Nominatim endpoint is suitable only for moderate, user-triggered development use. Commercial deployments should configure a paid or self-hosted provider and preserve attribution.
+Google Maps Platform is the single external location provider (manual city/state/pincode entry remains available as a no-key fallback). Restrict server and browser keys appropriately in Google Cloud.
 
-The assistant supports `gemini` through Gemini's native `generateContent` REST contract and `openai_compatible` providers through `/chat/completions`. Set `CHATBOT_PROVIDER=auto` to detect Gemini from the hostname. The API key remains server-side; the browser only calls MediMart's `/assistant/chat/` endpoint. Seller licences are submitted with evidence and reviewed manually by authorized MediMart staff; no automatic licence-registry API is used.
+The assistant supports `openai_compatible` endpoints (configured for Groq) and `gemini` through Gemini's native `generateContent` REST contract when `CHATBOT_PROVIDER=auto` or `gemini`. The API key remains server-side; the browser only calls MediMart's `/assistant/chat/` endpoint. Seller licences are submitted with evidence and reviewed manually by authorized MediMart staff; no automatic licence-registry API is used.
 
 ## Roles
 
-- Customer: shopping, prescriptions, orders, invoices, reviews, addresses, notifications, and support
+- Customer: shopping, prescriptions, lab bookings, consultations, orders, invoices, reviews, addresses, notifications, and support
 - Vendor / Pharmacy: business registration, seller offers, stock, sales, and fulfillment visibility
 - Manufacturer: equipment catalog submission, offers, inventory, sales, and fulfillment visibility
-- Doctor: verified public profile and doctor workspace
-- Delivery Staff: assigned deliveries, customer contact, map launch, and controlled status updates
-- Compliance Officer: seller and licence verification without unrelated management access
-- Catalog Manager: product and seller-offer governance
-- Warehouse Manager: stock-risk and fulfillment operations
-- Support Staff: customer-ticket access and replies without global administration access
+- Pharmacist: prescription review, partial approval, clarification, substitution review, bulk-order verification, and dispensing records
+- Phlebotomist: lab collection assignments, sample chain-of-custody events, and lab booking operations
+- Doctor: verified public profile, availability, consultations, and follow-ups
+- Delivery Staff: assigned deliveries, OTP/proof capture, customer contact, map launch, and controlled status updates
+- Compliance Officer: seller, business licence, recall, and bulk-order verification without unrelated management access
+- Catalog Manager: product, category, brand, blog, and seller-offer governance
+- Warehouse Manager: warehouses, batches, cold-chain logs, stock-risk, and fulfillment operations
+- Support Staff: customer-ticket, return, and quality-complaint access without global administration access
 - Operations Manager: cross-functional operations access
-- Admin: complete custom Operations Center and searchable record management
+- Admin: complete custom Operations Center and searchable record management (plus `/admin/` when `is_superuser=True`)
 
 ## Regulatory Verification
 
@@ -122,7 +124,7 @@ Operational release, scheduler, recovery, and private-file procedures are in [OP
 
 This section was appended without removing or replacing any earlier README content. The complete 102-item healthcare marketplace scope, with honest `[x]`, `[~]`, and `[ ]` status markers, is maintained in `ONE_MG_GAP_ANALYSIS.md`.
 
-The verified current foundation includes MySQL on port 3306, no Redis dependency, pharmacist prescription review, regulated-product controls, batch traceability, cold-chain quarantine, Razorpay webhook/idempotency handling, product variants, moderated product questions and reviews, lab slot cancellation/rescheduling, delivery OTP and private proof capture, per-user capability overrides, private media support, role dashboards, and 111 passing Django tests.
+The verified current foundation includes MySQL on port 3306, no Redis dependency, pharmacist prescription review, regulated-product controls, batch traceability, cold-chain quarantine, Razorpay webhook/idempotency handling, product variants, moderated product questions and reviews, lab slot cancellation/rescheduling, delivery OTP and private proof capture, per-user capability overrides, private media support, role dashboards, WhatsApp-first notifications/OTP via OpenWA, Google Maps Platform location services, and the `tests/` Django test suite (`138` test methods).
 
 The project is not declared production-complete until legal review, provider contracts, live payment credentials, monitoring, backup restore drills, and operational ownership are supplied. The current deployment intentionally uses local private media and manual courier/lab/clinic workflows. Never use the MySQL root account in production; create a dedicated database user and keep all secrets in `.env`.
 
@@ -144,7 +146,7 @@ AI chat and AI catalogue search use Groq's OpenAI-compatible Chat Completions en
 - Approved clinic appointment and private chat workflow; video/audio provider is optional
 - AI provider API keys and approved models
 - Local private media directory backup and malware-scanning process
-- SMTP Gmail app password for email notifications
+- OpenWA WhatsApp session pairing and API key for notifications and OTP verification (optional SMTP credentials remain only if an email backend is enabled)
 - Production error monitoring and uptime service
 
 ### Business decisions
@@ -155,7 +157,7 @@ AI chat and AI catalogue search use Groq's OpenAI-compatible Chat Completions en
 - Prescription acceptance, pharmacist approval, substitution, and expiry policies
 - Cold-chain products and temperature rules
 - Refund, cancellation, recall, and reverse-pickup policies
-- Loyalty points and other future subscription rules
+- Loyalty points and other future subscription rules (Care Plan was removed from the active application)
 - Languages to support, beginning with Hindi or Gujarati
 
 ### Compliance documents
